@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Machine à Contraires — UPE2A</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f4ff; min-height: 100vh; padding: 1.5rem 1rem; color: #1a1a2e; }
+
+.app { max-width: 700px; margin: 0 auto; }
+
+.title-zone { text-align: center; margin-bottom: 1.5rem; }
+.title-zone h1 { font-size: 26px; font-weight: 700; color: #26215C; }
+.title-zone p { font-size: 14px; color: #666; margin-top: 6px; }
+.title-zone .badge { display: inline-block; background: #534AB7; color: #fff; border-radius: 99px; padding: 3px 14px; font-size: 12px; margin-top: 8px; }
+
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 1.4rem; justify-content: center; flex-wrap: wrap; }
+.mode-btn { padding: 8px 18px; border-radius: 99px; font-size: 14px; cursor: pointer; background: #fff; border: 1.5px solid #ccc; color: #555; font-weight: 600; transition: all 0.2s; }
+.mode-btn:hover { border-color: #534AB7; color: #534AB7; }
+.mode-btn.active { background: #534AB7; color: #fff; border-color: #534AB7; }
+
+.machine-wrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 1rem 0; flex-wrap: wrap; }
+.slot { background: #fff; border: 2px solid #e0e0e0; border-radius: 14px; padding: 1rem 1.25rem; min-width: 130px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.slot-label { font-size: 11px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+.slot-word { font-size: 20px; font-weight: 700; color: #26215C; min-height: 30px; display: flex; align-items: center; justify-content: center; }
+.slot-word.revealed { color: #534AB7; }
+.slot-word.hidden-out { color: #aaa; font-style: italic; font-size: 15px; font-weight: 400; }
+
+.machine-body { background: linear-gradient(135deg, #534AB7, #3C3489); border-radius: 16px; padding: 1.1rem 1rem; min-width: 160px; text-align: center; box-shadow: 0 4px 16px rgba(83,74,183,0.3); }
+.machine-title { font-size: 12px; font-weight: 700; color: #CECBF6; margin-bottom: 10px; letter-spacing: 0.05em; }
+.gears { font-size: 28px; display: flex; justify-content: center; gap: 4px; margin-bottom: 10px; }
+.gear { display: inline-block; }
+.gear.spin { animation: spinG 0.6s ease; }
+.gear.spin-rev { animation: spinGR 0.6s ease; }
+@keyframes spinG { 0%{transform:rotate(0)} 100%{transform:rotate(180deg)} }
+@keyframes spinGR { 0%{transform:rotate(0)} 100%{transform:rotate(-180deg)} }
+.prefix-badge { display: inline-block; background: #EEEDFE; color: #3C3489; border-radius: 99px; padding: 4px 14px; font-size: 14px; font-weight: 700; }
+
+.arrow { font-size: 26px; color: #bbb; }
+
+.input-zone { display: flex; gap: 8px; margin: 1rem 0; }
+.input-zone input { flex: 1; padding: 10px 14px; border: 2px solid #ddd; border-radius: 10px; font-size: 15px; font-weight: 600; outline: none; transition: border-color 0.2s; }
+.input-zone input:focus { border-color: #534AB7; }
+.input-zone button { padding: 10px 18px; background: #534AB7; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.input-zone button:hover { background: #3C3489; }
+
+.feedback { font-size: 13px; margin-top: 8px; min-height: 20px; color: #888; padding: 6px 10px; border-radius: 8px; }
+.feedback.ok { background: #E2EFDA; color: #375623; font-weight: 600; }
+.feedback.err { background: #FCE4D6; color: #843C0C; font-weight: 600; }
+
+.word-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1rem; }
+.word-chip { background: #fff; border: 1.5px solid #ddd; border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: #444; transition: all 0.15s; }
+.word-chip:hover { background: #EEEDFE; border-color: #534AB7; color: #534AB7; }
+
+.rule-box { background: #fff; border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1.2rem; border: 1.5px solid #e8e8e8; }
+.rule-title { font-size: 13px; font-weight: 700; color: #888; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.rule-card { background: #fafafa; border: 2px solid #eee; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: all 0.2s; }
+.rule-card:hover { border-color: #534AB7; }
+.rule-card.active { border-color: #534AB7; background: #EEEDFE; }
+.rule-prefix { font-size: 20px; font-weight: 700; color: #534AB7; }
+.rule-desc { font-size: 12px; color: #777; margin-top: 4px; }
+.rule-ex { font-size: 12px; color: #999; margin-top: 2px; font-style: italic; }
+
+.score-bar { display: flex; align-items: center; gap: 12px; margin-top: 1rem; background: #fff; padding: 10px 14px; border-radius: 10px; border: 1.5px solid #eee; }
+.score-label { font-size: 13px; color: #888; font-weight: 600; }
+.score-stars { font-size: 20px; letter-spacing: 2px; }
+.reveal-btn { margin-top: 6px; font-size: 12px; padding: 5px 14px; cursor: pointer; background: #fff; border: 1.5px solid #ccc; border-radius: 99px; color: #666; font-weight: 600; transition: all 0.2s; }
+.reveal-btn:hover { border-color: #534AB7; color: #534AB7; }
+
+.nav-btns { margin-top: 1rem; display: flex; gap: 8px; flex-wrap: wrap; }
+.nav-btns button { padding: 8px 16px; background: #fff; border: 1.5px solid #ccc; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: #444; transition: all 0.2s; }
+.nav-btns button:hover { border-color: #534AB7; color: #534AB7; }
+
+/* LANG PANEL */
+.lang-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.2rem; justify-content: center; }
+.lang-btn { padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 700; cursor: pointer; background: #fff; border: 2px solid #ddd; color: #555; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+.lang-btn:hover { border-color: #0F6E56; }
+.lang-btn.active { background: #0F6E56; color: #fff; border-color: #0F6E56; }
+
+.compare-card { background: #fff; border: 2px solid #e8e8e8; border-radius: 14px; overflow: hidden; margin-bottom: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+.compare-header { display: grid; grid-template-columns: 1fr 1fr; }
+.compare-col { padding: 12px 16px; }
+.compare-col.fr { background: #534AB7; }
+.compare-col.l1 { background: #0F6E56; }
+.compare-col-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+.compare-col.fr .compare-col-title { color: #CECBF6; }
+.compare-col.l1 .compare-col-title { color: #9FE1CB; }
+.compare-col-lang { font-size: 14px; font-weight: 700; }
+.compare-col.fr .compare-col-lang { color: #EEEDFE; }
+.compare-col.l1 .compare-col-lang { color: #E1F5EE; }
+.compare-rows { padding: 0; }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid #f0f0f0; }
+.compare-cell { padding: 10px 16px; }
+.compare-cell.fr-cell { border-right: 1.5px solid #f0f0f0; }
+.compare-cell .label { font-size: 11px; color: #aaa; margin-bottom: 3px; font-weight: 600; }
+.compare-cell .val { font-size: 15px; font-weight: 700; }
+.compare-cell .val.fr-color { color: #534AB7; }
+.compare-cell .val.l1-color { color: #0F6E56; }
+.compare-cell .sub { font-size: 12px; color: #999; margin-top: 2px; font-style: italic; }
+
+.insight-box { background: #E2EFDA; border-radius: 10px; padding: 12px 16px; margin-top: 0.8rem; border-left: 4px solid #375623; }
+.insight-box p { font-size: 13px; color: #375623; line-height: 1.7; font-weight: 500; }
+
+.schema-box { background: #fff; border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem; border: 1.5px solid #e8e8e8; }
+.schema-title { font-size: 13px; font-weight: 700; color: #888; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.06em; }
+.schema-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.schema-lang { font-size: 12px; font-weight: 700; color: #888; min-width: 100px; }
+.schema-word { display: flex; align-items: center; gap: 3px; }
+.schema-part { padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+.schema-part.prefix-fr { background: #AFA9EC; color: #26215C; }
+.schema-part.prefix-l1 { background: #9FE1CB; color: #04342C; }
+.schema-part.root { background: #f0f0f0; color: #333; border: 1.5px solid #ddd; }
+.schema-part.suffix-part { background: #FAC775; color: #412402; }
+.schema-arrow-label { font-size: 12px; color: #999; margin-left: 8px; font-style: italic; }
+.pos-label { font-size: 11px; padding: 3px 10px; border-radius: 99px; margin-left: 10px; font-weight: 700; }
+.pos-avant { background: #AFA9EC; color: #26215C; }
+.pos-apres { background: #FAC775; color: #412402; }
+
+.iw-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.iw-word-box { background: #fafafa; border: 2px solid #eee; border-radius: 12px; padding: 12px 16px; flex: 1; min-width: 120px; }
+.iw-word-lang { font-size: 11px; color: #aaa; margin-bottom: 6px; font-weight: 700; text-transform: uppercase; }
+.iw-word-val { font-size: 18px; font-weight: 700; }
+.iw-word-val.fr { color: #534AB7; }
+.iw-word-val.l1 { color: #0F6E56; }
+.iw-word-sub { font-size: 12px; color: #aaa; margin-top: 4px; }
+.iw-sym { font-size: 24px; color: #ccc; }
+.iw-title { font-size: 13px; font-weight: 700; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.footer { text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1.5px solid #eee; font-size: 12px; color: #bbb; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="title-zone">
+    <h1>⚙ La Machine à Contraires</h1>
+    <p>Préfixes in- / im- / ir- / dé- — Morphologie française</p>
+    <span class="badge">UPE2A — Linguistique comparée</span>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" onclick="setMode('demo')" id="btn-demo">🔬 Découverte</button>
+    <button class="mode-btn" onclick="setMode('quiz')" id="btn-quiz">🎮 Jeu</button>
+    <button class="mode-btn" onclick="setMode('compare')" id="btn-compare">🌍 Ma langue vs français</button>
+  </div>
+
+  <!-- DEMO -->
+  <div id="panel-demo">
+    <div class="machine-wrapper">
+      <div class="slot">
+        <div class="slot-label">Mot d'entrée</div>
+        <div class="slot-word" id="word-in">POSSIBLE</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="machine-body">
+        <div class="machine-title">⚙ MACHINE À CONTRAIRES ⚙</div>
+        <div class="gears"><span class="gear" id="g1">⚙</span><span class="gear" id="g2">⚙</span></div>
+        <div><span class="prefix-badge" id="prefix-badge">im-</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="slot">
+        <div class="slot-label">Résultat</div>
+        <div class="slot-word revealed" id="word-out">IMPOSSIBLE</div>
+      </div>
+    </div>
+    <div class="input-zone">
+      <input type="text" id="custom-input" placeholder="Entre un mot (ex: utile, réel…)" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')transform()">
+      <button onclick="transform()">Transformer →</button>
+    </div>
+    <div class="feedback" id="feedback-demo"></div>
+    <div class="word-list" id="chips"></div>
+    <div class="rule-box">
+      <div class="rule-title">Les règles du préfixe</div>
+      <div class="rules-grid">
+        <div class="rule-card active" id="rc-in"><div class="rule-prefix">in-</div><div class="rule-desc">devant consonne</div><div class="rule-ex">in-utile, in-connu</div></div>
+        <div class="rule-card" id="rc-im"><div class="rule-prefix">im-</div><div class="rule-desc">devant p ou b</div><div class="rule-ex">im-possible, im-pur</div></div>
+        <div class="rule-card" id="rc-ir"><div class="rule-prefix">ir-</div><div class="rule-desc">devant r</div><div class="rule-ex">ir-réel, ir-régulier</div></div>
+        <div class="rule-card" id="rc-de"><div class="rule-prefix">dé-</div><div class="rule-desc">inverse une action</div><div class="rule-ex">dé-faire, dé-monter</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="panel-quiz" style="display:none">
+    <div class="machine-wrapper">
+      <div class="slot">
+        <div class="slot-label">Mot d'entrée</div>
+        <div class="slot-word" id="quiz-in">UTILE</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="machine-body">
+        <div class="machine-title">⚙ QUEL EST LE CONTRAIRE ? ⚙</div>
+        <div class="gears"><span class="gear" id="qg1">⚙</span><span class="gear" id="qg2">⚙</span></div>
+        <div><span class="prefix-badge" id="quiz-hint" style="opacity:0.3">???</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="slot">
+        <div class="slot-label">Ta réponse</div>
+        <div class="slot-word hidden-out" id="quiz-answer">_ _ _ _ _</div>
+        <button class="reveal-btn" onclick="quizReveal()">Voir la réponse</button>
+      </div>
+    </div>
+    <div class="input-zone">
+      <input type="text" id="quiz-input" placeholder="Écris le contraire…" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')checkAnswer()">
+      <button onclick="checkAnswer()">Valider →</button>
+    </div>
+    <div class="feedback" id="feedback-quiz"></div>
+    <div class="score-bar">
+      <span class="score-label">Score :</span>
+      <span class="score-stars" id="stars">☆☆☆</span>
+      <span class="score-label" id="score-num">0 / 0</span>
+    </div>
+    <div class="nav-btns">
+      <button onclick="nextQuiz()">Mot suivant →</button>
+      <button onclick="hintQuiz()" id="hint-btn">💡 Indice (préfixe ?)</button>
+      <button onclick="resetQuiz()">🔄 Recommencer</button>
+    </div>
+  </div>
+
+  <!-- COMPARE -->
+  <div id="panel-compare" style="display:none">
+    <div class="lang-selector" id="lang-selector"></div>
+    <div class="compare-card">
+      <div class="compare-header">
+        <div class="compare-col fr">
+          <div class="compare-col-title">Français</div>
+          <div class="compare-col-lang">Préfixe AVANT le mot</div>
+        </div>
+        <div class="compare-col l1">
+          <div class="compare-col-title" id="l1-col-title">Langue</div>
+          <div class="compare-col-lang" id="l1-col-strategy">—</div>
+        </div>
+      </div>
+      <div class="compare-rows" id="compare-rows"></div>
+    </div>
+    <div class="schema-box">
+      <div class="schema-title">Schéma — où se place la négation ?</div>
+      <div id="schema-content"></div>
+    </div>
+    <div class="insight-box"><p id="insight-text"></p></div>
+    <div class="rule-box" style="margin-top:1rem">
+      <div class="iw-title">Compare mot par mot</div>
+      <div id="iw-content"></div>
+      <div class="nav-btns" style="margin-top:8px">
+        <button onclick="prevIW()">← Précédent</button>
+        <button onclick="nextIW()">Suivant →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Machine à contraires — UPE2A · Linguistique comparée 2025-26</div>
+</div>
+
+<script>
+const WORDS = [
+  {w:'POSSIBLE',   prefix:'im', out:'IMPOSSIBLE',     note:'im- devant p'},
+  {w:'UTILE',      prefix:'in', out:'INUTILE',         note:'in- devant voyelle'},
+  {w:'PUR',        prefix:'im', out:'IMPUR',           note:'im- devant p'},
+  {w:'CONNU',      prefix:'in', out:'INCONNU',         note:'in- devant consonne'},
+  {w:'RÉEL',       prefix:'ir', out:'IRRÉEL',          note:'ir- devant r'},
+  {w:'PATIENT',    prefix:'im', out:'IMPATIENT',       note:'im- devant p'},
+  {w:'RESPONSABLE',prefix:'ir', out:'IRRESPONSABLE',   note:'ir- devant r'},
+  {w:'PRÉCIS',     prefix:'im', out:'IMPRÉCIS',        note:'im- devant p'},
+  {w:'VISIBLE',    prefix:'in', out:'INVISIBLE',       note:'in- devant v'},
+  {w:'FAIRE',      prefix:'dé', out:'DÉFAIRE',         note:'dé- inverse le verbe'},
+  {w:'MONTER',     prefix:'dé', out:'DÉMONTER',        note:'dé- inverse le verbe'},
+  {w:'RÉGULIER',   prefix:'ir', out:'IRRÉGULIER',      note:'ir- devant r'},
+  {w:'LOGIQUE',    prefix:'il', out:'ILLOGIQUE',       note:'il- devant l'},
+  {w:'BRANCHER',   prefix:'dé', out:'DÉBRANCHER',      note:'dé- inverse le verbe'},
+  {w:'AGRÉABLE',   prefix:'dé', out:'DÉSAGRÉABLE',     note:'dés- devant voyelle'},
+];
+
+const LANGS = {
+  turc: {
+    name:'Turc', flag:'🇹🇷',
+    strategy:'Suffixe APRÈS le mot',
+    position:'après', negPrefix:'-sız / -siz',
+    insight:'En turc, la négation se colle APRÈS le mot — c\'est l\'opposé du français ! Le turc est une langue agglutinante qui ajoute tous ses éléments à la fin. Ex. : imkânsız vient de imkân (possibilité) + -sız (sans). Quand tu vois -sız à la fin d\'un mot turc, c\'est comme in- au début d\'un mot français !',
+    pairs:[
+      {fr:'IMPOSSIBLE', l1:'İMKÂNSIZ',  l1base:'imkân',   l1affix:'-sız',   pos:'après', gloss:'imkân + sız (sans)'},
+      {fr:'INUTILE',    l1:'YARARSIZ',   l1base:'yarar',   l1affix:'-sız',   pos:'après', gloss:'yarar (utilité) + sız'},
+      {fr:'INCONNU',    l1:'BİLİNMEYEN', l1base:'bilin',   l1affix:'-meyen', pos:'après', gloss:'bilin + meyen (qui n\'est pas)'},
+      {fr:'INVISIBLE',  l1:'GÖRÜNMEz',  l1base:'görün',   l1affix:'-mez',   pos:'après', gloss:'görün (visible) + mez (ne pas)'},
+      {fr:'DÉFAIRE',    l1:'BOZMAK',     l1base:'boz',     l1affix:'-mak',   pos:'après', gloss:'racine verbale différente'},
+    ]
+  },
+  persan: {
+    name:'Persan / Dari', flag:'🇮🇷',
+    strategy:'Préfixe nā- ou bi- AVANT',
+    position:'avant', negPrefix:'nā- / bi-',
+    insight:'Le persan fonctionne comme le français : il met la négation AVANT le mot ! Le préfixe nā- ressemble beaucoup au in- français dans sa position. C\'est un point fort de ressemblance qui peut t\'aider à mémoriser la règle en français.',
+    pairs:[
+      {fr:'IMPOSSIBLE', l1:'NĀ-MOMKEN',  l1base:'momken', l1affix:'nā-', pos:'avant', gloss:'nā + momken (possible)'},
+      {fr:'INUTILE',    l1:'Bī-FAYDE',   l1base:'fayde',  l1affix:'bī-', pos:'avant', gloss:'bī + fayde (utile)'},
+      {fr:'INCONNU',    l1:'NĀ-ĀSHNĀ',  l1base:'āshnā',  l1affix:'nā-', pos:'avant', gloss:'nā + āshnā (connu)'},
+      {fr:'INVISIBLE',  l1:'NĀ-PADID',   l1base:'padid',  l1affix:'nā-', pos:'avant', gloss:'nā + padid (visible)'},
+      {fr:'DÉFAIRE',    l1:'VAZ KARDAN', l1base:'kār',    l1affix:'vaz-',pos:'avant', gloss:'vaz + kardan (faire)'},
+    ]
+  },
+  macedonien: {
+    name:'Macédonien', flag:'🇲🇰',
+    strategy:'Préfixe не- (ne-) AVANT',
+    position:'avant', negPrefix:'не- (ne-)',
+    insight:'Le macédonien utilise un préfixe AVANT le mot, comme le français ! Le préfixe не- (ne-) ressemble à la négation verbale не (non). C\'est une stratégie très proche du français — encore plus facile à comprendre !',
+    pairs:[
+      {fr:'IMPOSSIBLE', l1:'НЕ-МОЖЕН',    l1base:'можен',   l1affix:'не-', pos:'avant', gloss:'не + можен (possible)'},
+      {fr:'INUTILE',    l1:'БЕС-КОРИСЕН', l1base:'користен',l1affix:'бес-',pos:'avant', gloss:'бес + користен (utile)'},
+      {fr:'INCONNU',    l1:'НЕ-ПОЗНАТ',   l1base:'познат',  l1affix:'не-', pos:'avant', gloss:'не + познат (connu)'},
+      {fr:'INVISIBLE',  l1:'НЕ-ВИДЛИВ',   l1base:'видлив',  l1affix:'не-', pos:'avant', gloss:'не + видлив (visible)'},
+      {fr:'DÉFAIRE',    l1:'РАС-ПРАВИ',   l1base:'прави',   l1affix:'рас-',pos:'avant', gloss:'рас + прави (faire)'},
+    ]
+  },
+  pashto: {
+    name:'Pashto', flag:'🇦🇫',
+    strategy:'Préfixe نه (na-) AVANT',
+    position:'avant', negPrefix:'نه (na-) / بې (be-)',
+    insight:'Le pashto place aussi la négation AVANT le mot avec na- ou be-. C\'est une stratégie similaire au français ! Le pashto emprunte souvent des mots arabes comme na-mumkin (impossible) — ce qui montre que les langues s\'influencent entre elles.',
+    pairs:[
+      {fr:'IMPOSSIBLE', l1:'NA-MUMKIN',  l1base:'mumkin', l1affix:'na-', pos:'avant', gloss:'na + mumkin (emprunt arabe)'},
+      {fr:'INUTILE',    l1:'Bè-FAYDE',   l1base:'fayde',  l1affix:'bè-', pos:'avant', gloss:'bè + fayde (utile)'},
+      {fr:'INCONNU',    l1:'NA-POHÈDAL', l1base:'pohèdal',l1affix:'na-', pos:'avant', gloss:'na + pohèdal (connu)'},
+      {fr:'INVISIBLE',  l1:'NA-LIDAL',   l1base:'lidal',  l1affix:'na-', pos:'avant', gloss:'na + lidal (visible)'},
+      {fr:'DÉFAIRE',    l1:'RANG KAWEL', l1base:'kawel',  l1affix:'rang-',pos:'avant',gloss:'composition verbale'},
+    ]
+  }
+};
+
+let mode='demo', quizIdx=0, score=0, total=0, quizOrder=[], currentLang='turc', iwIdx=0;
+
+function setMode(m) {
+  mode=m;
+  ['demo','quiz','compare'].forEach(p=>{
+    document.getElementById('panel-'+p).style.display=p===m?'block':'none';
+    document.getElementById('btn-'+p).classList.toggle('active',p===m);
+  });
+  if(m==='quiz'){score=0;total=0;quizOrder=shuffle([...Array(WORDS.length).keys()]);quizIdx=0;loadQuiz();updateScore();}
+  if(m==='compare') renderCompare();
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function spinGears(p='g'){
+  const g1=document.getElementById(p+'1'),g2=document.getElementById(p+'2');
+  g1.classList.remove('spin','spin-rev');g2.classList.remove('spin','spin-rev');
+  void g1.offsetWidth;g1.classList.add('spin');g2.classList.add('spin-rev');
+}
+
+function showWord(w){
+  const entry=WORDS.find(x=>x.w===w.toUpperCase().trim());
+  const fb=document.getElementById('feedback-demo');
+  if(!entry){fb.className='feedback err';fb.textContent='Mot non reconnu. Clique sur un mot ci-dessous !';return;}
+  fb.className='feedback';fb.textContent='';
+  document.getElementById('word-in').textContent=entry.w;
+  document.getElementById('prefix-badge').textContent=entry.prefix+'-';
+  spinGears('g');
+  const wOut=document.getElementById('word-out');
+  wOut.textContent='...';wOut.className='slot-word';
+  setTimeout(()=>{wOut.textContent=entry.out;wOut.className='slot-word revealed';fb.className='feedback ok';fb.textContent='✓ '+entry.note;highlightRule(entry.prefix);},700);
+}
+
+function transform(){showWord(document.getElementById('custom-input').value);}
+
+function highlightRule(p){
+  const map={il:'in',dé:'de',de:'de'};const key=map[p]||p;
+  ['in','im','ir','de'].forEach(r=>{const el=document.getElementById('rc-'+r);if(el)el.classList.toggle('active',r===key);});
+}
+
+function buildChips(){
+  const c=document.getElementById('chips');
+  WORDS.forEach(e=>{const b=document.createElement('button');b.className='word-chip';b.textContent=e.w;b.onclick=()=>{document.getElementById('custom-input').value=e.w;showWord(e.w);};c.appendChild(b);});
+}
+
+function loadQuiz(){
+  document.getElementById('quiz-input').value='';
+  document.getElementById('feedback-quiz').textContent='';document.getElementById('feedback-quiz').className='feedback';
+  const entry=WORDS[quizOrder[quizIdx%quizOrder.length]];
+  document.getElementById('quiz-in').textContent=entry.w;
+  document.getElementById('quiz-answer').textContent='_ _ _ _ _';document.getElementById('quiz-answer').className='slot-word hidden-out';
+  const hint=document.getElementById('quiz-hint');hint.style.opacity='0.3';hint.textContent='???';
+  document.getElementById('hint-btn').textContent='💡 Indice (préfixe ?)';
+  spinGears('qg');
+}
+
+function checkAnswer(){
+  const val=document.getElementById('quiz-input').value.trim().toUpperCase();
+  const entry=WORDS[quizOrder[quizIdx%quizOrder.length]];
+  const fb=document.getElementById('feedback-quiz');
+  if(!val){fb.className='feedback err';fb.textContent='Écris ta réponse !';return;}
+  total++;
+  if(val===entry.out){score++;fb.className='feedback ok';fb.textContent='🎉 Bravo ! '+entry.note;}
+  else{fb.className='feedback err';fb.textContent='Pas tout à fait… La réponse est : '+entry.out+' ('+entry.note+')';}
+  document.getElementById('quiz-answer').textContent=entry.out;document.getElementById('quiz-answer').className='slot-word revealed';
+  updateScore();
+}
+
+function quizReveal(){const e=WORDS[quizOrder[quizIdx%quizOrder.length]];document.getElementById('quiz-answer').textContent=e.out;document.getElementById('quiz-answer').className='slot-word';document.getElementById('feedback-quiz').textContent=e.note;document.getElementById('feedback-quiz').className='feedback';}
+function nextQuiz(){quizIdx++;loadQuiz();}
+function resetQuiz(){score=0;total=0;quizOrder=shuffle([...Array(WORDS.length).keys()]);quizIdx=0;loadQuiz();updateScore();}
+function hintQuiz(){const e=WORDS[quizOrder[quizIdx%quizOrder.length]];const h=document.getElementById('quiz-hint');h.textContent=e.prefix+'-';h.style.opacity='1';document.getElementById('hint-btn').textContent='Indice donné !';}
+function updateScore(){const p=total===0?0:score/total;document.getElementById('stars').textContent=p>=0.8?'★★★':p>=0.5?'★★☆':'★☆☆';document.getElementById('score-num').textContent=score+' / '+total;}
+
+function buildLangSelector(){
+  const sel=document.getElementById('lang-selector');
+  Object.entries(LANGS).forEach(([key,lang])=>{
+    const b=document.createElement('button');b.className='lang-btn'+(key===currentLang?' active':'');b.id='lb-'+key;
+    b.innerHTML=lang.flag+' '+lang.name;
+    b.onclick=()=>{currentLang=key;Object.keys(LANGS).forEach(k=>{const el=document.getElementById('lb-'+k);if(el)el.classList.toggle('active',k===key);});iwIdx=0;renderCompare();};
+    sel.appendChild(b);
+  });
+}
+
+function renderCompare(){
+  const lang=LANGS[currentLang];
+  document.getElementById('l1-col-title').textContent=lang.name;
+  document.getElementById('l1-col-strategy').textContent=lang.strategy;
+  document.getElementById('insight-text').textContent=lang.insight;
+  const rows=document.getElementById('compare-rows');rows.innerHTML='';
+  lang.pairs.forEach(pair=>{
+    const row=document.createElement('div');row.className='compare-row';
+    row.innerHTML='<div class="compare-cell fr-cell"><div class="label">Français</div><div class="val fr-color">'+pair.fr+'</div><div class="sub">préfixe AVANT</div></div><div class="compare-cell"><div class="label">'+lang.name+'</div><div class="val l1-color">'+pair.l1+'</div><div class="sub">'+pair.gloss+'</div></div>';
+    rows.appendChild(row);
+  });
+  renderSchema(lang);renderIW(lang);
+}
+
+function renderSchema(lang){
+  const sc=document.getElementById('schema-content');
+  const ex=lang.pairs[0];
+  const posBadge=lang.position==='avant'?'<span class="pos-label pos-avant">AVANT — comme le français ✓</span>':'<span class="pos-label pos-apres">APRÈS — inverse du français !</span>';
+  const l1word=lang.position==='avant'?'<span class="schema-part prefix-l1">'+ex.l1affix+'</span><span class="schema-part root">'+ex.l1base.toUpperCase()+'</span>':'<span class="schema-part root">'+ex.l1base.toUpperCase()+'</span><span class="schema-part suffix-part">'+ex.l1affix+'</span>';
+  sc.innerHTML='<div class="schema-row"><span class="schema-lang">🇫🇷 Français :</span><div class="schema-word"><span class="schema-part prefix-fr">im-</span><span class="schema-part root">POSSIBLE</span></div><span class="schema-arrow-label">→ IMPOSSIBLE</span></div><div class="schema-row"><span class="schema-lang">'+lang.flag+' '+lang.name+' :</span><div class="schema-word">'+l1word+'</div>'+posBadge+'</div>';
+}
+
+function renderIW(lang){
+  const pair=lang.pairs[iwIdx%lang.pairs.length];
+  document.getElementById('iw-content').innerHTML='<div class="iw-row"><div class="iw-word-box"><div class="iw-word-lang">🇫🇷 Français</div><div class="iw-word-val fr">'+pair.fr+'</div><div class="iw-word-sub">préfixe avant</div></div><div class="iw-sym">⟺</div><div class="iw-word-box"><div class="iw-word-lang">'+lang.flag+' '+lang.name+'</div><div class="iw-word-val l1">'+pair.l1+'</div><div class="iw-word-sub">'+pair.gloss+' ('+pair.pos+')</div></div></div>';
+}
+
+function nextIW(){iwIdx++;renderIW(LANGS[currentLang]);}
+function prevIW(){iwIdx=Math.max(0,iwIdx-1);renderIW(LANGS[currentLang]);}
+
+buildChips();buildLangSelector();showWord('POSSIBLE');
+</script>
+</body>
+</html>
